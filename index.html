@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>빙글빙글! 동기발전기 대탐험</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f5f3ff;
+        }
+        .kids-title {
+            font-family: 'Nanum Pen Script', cursive;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-purple-600 to-indigo-700 text-white py-4 px-6 shadow-lg">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="bg-yellow-400 p-2 rounded-full text-indigo-900 animate-bounce">
+                    <i data-lucide="activity" class="w-6 h-6"></i>
+                </span>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-wide kids-title">출동! 삼상 동기발전기 비밀 기지</h1>
+                    <p class="text-xs md:text-sm text-purple-100 font-medium">실제 발전소에서 사용하는 거대한 교류 발전기의 비밀</p>
+                </div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-md px-4 py-2 rounded-full text-sm font-semibold hidden sm:block">
+                🌀 회전속도와 전기의 리듬이 똑같이 움직여요!
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+        
+        <!-- Simulation Canvas Area (Left/Top) -->
+        <div class="lg:col-span-8 bg-white rounded-3xl shadow-xl border-4 border-purple-100 p-4 flex flex-col justify-between relative overflow-hidden">
+            <!-- Badges -->
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1">
+                    <span class="w-2.5 h-2.5 bg-purple-500 rounded-full animate-ping"></span>
+                    3상 교류 전력 생산 중 (정밀 실물형 단면도)
+                </span>
+                <div class="flex gap-2">
+                    <button id="btn-play" class="bg-green-500 hover:bg-green-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
+                        <i data-lucide="play" class="w-4 h-4"></i> 회전 시작
+                    </button>
+                    <button id="btn-pause" class="bg-yellow-500 hover:bg-yellow-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
+                        <i data-lucide="pause" class="w-4 h-4"></i> 일시 정지
+                    </button>
+                </div>
+            </div>
+
+            <!-- Canvas Wrapper -->
+            <div class="relative w-full aspect-[4/3] bg-slate-950 rounded-2xl overflow-hidden border-2 border-slate-800 shadow-inner">
+                <canvas id="sync-canvas" class="w-full h-full block"></canvas>
+                
+                <!-- Overlay Dashboard (HUD) -->
+                <div class="absolute top-3 left-3 bg-black/80 backdrop-blur-sm text-white p-3 rounded-xl border border-white/10 text-xs space-y-1">
+                    <div class="font-bold text-yellow-400 mb-1">⚡ 동기 발전 상태판</div>
+                    <div>회전 속도(N): <span id="hud-speed" class="font-mono text-cyan-400 font-bold">1800</span> RPM</div>
+                    <div>선택 극수(P): <span id="hud-poles" class="font-mono text-purple-400 font-bold">4</span> 극</div>
+                    <div class="border-t border-white/20 my-1"></div>
+                    <div class="text-sm font-bold text-pink-400">계산된 주파수(f): <span id="hud-frequency" class="font-mono text-pink-400">60.0</span> Hz</div>
+                    <div class="text-[10px] text-slate-400">공식: f = (P × N) / 120</div>
+                </div>
+
+                <!-- Kids Helper Character -->
+                <div id="character-box" class="absolute bottom-3 right-3 left-3 bg-purple-50/95 text-purple-900 p-3 rounded-xl border-2 border-purple-300 shadow-lg flex items-start gap-3 transition-all duration-300 transform translate-y-0 text-xs sm:text-sm">
+                    <div class="bg-purple-200 p-2 rounded-full flex-shrink-0 text-2xl">⚡</div>
+                    <div>
+                        <div class="font-bold text-purple-800 flex items-center gap-1">
+                            <span id="char-name">발전소 번개장군</span>
+                            <span class="text-[10px] bg-purple-200 text-purple-800 px-1.5 py-0.5 rounded font-normal">교류 가이드</span>
+                        </div>
+                        <p id="char-text" class="mt-0.5 leading-relaxed font-medium">
+                            친구들 안녕! 그림이 실제 발전기 내부와 똑같이 바꿨어! 회전자 축에 감긴 **황동빛 슬립링**과 고정자 철심에 촘촘히 뚫린 **홈(슬롯)** 속 구리선들이 보여? 자석이 돌 때 발생하는 자기력선이 철심을 타고 흐르는 모양을 잘 살펴봐!
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Controls Section -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <!-- Control 1: Rotation Speed -->
+                <div class="space-y-2 col-span-1 md:col-span-2">
+                    <div class="flex justify-between items-center">
+                        <label class="text-sm font-bold text-cyan-700 flex items-center gap-1">
+                            <i data-lucide="rotate-cw" class="w-4 h-4"></i> 회전 속도 (회전 속도를 높여봐!)
+                        </label>
+                        <span id="val-speed" class="bg-cyan-100 text-cyan-800 text-xs font-bold px-2 py-0.5 rounded">1800 RPM</span>
+                    </div>
+                    <input id="slider-speed" type="range" min="300" max="3600" step="100" value="1800" 
+                           class="w-full h-2 bg-cyan-200 rounded-lg appearance-none cursor-pointer accent-cyan-600">
+                    <p class="text-[11px] text-gray-500 font-medium">더 빨리 돌릴수록 전기의 파도(주파수)가 점점 빨라지고 힘도 세져요!</p>
+                </div>
+
+                <!-- Control 2: Number of Poles -->
+                <div class="space-y-2">
+                    <label class="text-sm font-bold text-purple-700 flex items-center gap-1">
+                        <i data-lucide="grip" class="w-4 h-4"></i> 자석의 극수 (Poles)
+                    </label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-pole2" class="py-1.5 px-3 rounded-xl border-2 border-purple-300 text-xs font-bold text-purple-700 hover:bg-purple-100 transition">
+                            2극 자석 (원통형)
+                        </button>
+                        <button id="btn-pole4" class="py-1.5 px-3 rounded-xl border-2 border-purple-600 bg-purple-600 text-white text-xs font-bold transition">
+                            4극 자석 (돌극형)
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-gray-500 font-medium">자석 형태에 따라 발전소 터빈 속도 궁합이 달라진단다!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Educational Sidebar (Right/Bottom) -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+            <!-- Interactive Parts Explainer -->
+            <div class="bg-white rounded-3xl shadow-xl border-4 border-yellow-100 p-5 space-y-4">
+                <h3 class="text-lg font-bold text-indigo-900 flex items-center gap-2 border-b pb-2">
+                    <i data-lucide="lightbulb" class="text-yellow-500"></i>
+                    실물 발전기 돋보기 관찰
+                </h3>
+                
+                <div class="flex flex-col gap-2">
+                    <!-- Fact 1 -->
+                    <button class="fact-btn text-left p-3 rounded-xl border-2 border-slate-100 hover:border-indigo-400 hover:bg-indigo-50 transition flex items-start gap-3" data-fact="stator-slots">
+                        <span class="bg-red-100 text-red-600 p-2 rounded-lg font-bold text-xs">A</span>
+                        <div>
+                            <div class="font-bold text-sm text-slate-800">고정자 슬롯과 철심 잇발</div>
+                            <p class="text-xs text-slate-500 mt-0.5">자석의 힘이 잘 통과하는 규소강판 철판을 겹겹이 쌓고, 그 홈(슬롯) 안에 3상 구리선을 깊숙이 매립해 놓은 구조예요.</p>
+                        </div>
+                    </button>
+
+                    <!-- Fact 2 -->
+                    <button class="fact-btn text-left p-3 rounded-xl border-2 border-slate-100 hover:border-indigo-400 hover:bg-indigo-50 transition flex items-start gap-3" data-fact="slip-ring">
+                        <span class="bg-yellow-100 text-yellow-600 p-2 rounded-lg font-bold text-xs">B</span>
+                        <div>
+                            <div class="font-bold text-sm text-slate-800">슬립링과 탄소 브러시</div>
+                            <p class="text-xs text-slate-500 mt-0.5">회전하는 구리 자석에 전기를 공급하기 위해 축 위에 매끄러운 원형 고리(슬립링)와 문지르는 브러시를 설치해요.</p>
+                        </div>
+                    </button>
+
+                    <!-- Fact 3 -->
+                    <button class="fact-btn text-left p-3 rounded-xl border-2 border-slate-100 hover:border-indigo-400 hover:bg-indigo-50 transition flex items-start gap-3" data-fact="poles-diff">
+                        <span class="bg-blue-100 text-blue-600 p-2 rounded-lg font-bold text-xs">C</span>
+                        <div>
+                            <div class="font-bold text-sm text-slate-800">돌극형 vs 원통형 자석</div>
+                            <p class="text-xs text-slate-500 mt-0.5">튀어나온 돌극형은 수력발전(저속), 매끄러운 원통형(2극)은 원자력/화력 발전소(고속 터빈)에 꼭 맞게 쓰여요.</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiz box -->
+            <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-3xl shadow-xl p-5 space-y-4">
+                <div class="flex items-center gap-2">
+                    <span class="bg-yellow-400 text-slate-900 p-1.5 rounded-lg text-xs font-black">발전소 퀴즈</span>
+                    <h4 class="font-bold text-sm">대한민국 콘센트는 몇 Hz 일까요?</h4>
+                </div>
+                <div class="bg-white/10 p-3.5 rounded-2xl border border-white/10 space-y-2">
+                    <p class="text-sm text-slate-200">
+                        우리 집 벽에 있는 콘센트로 들어오는 전기의 파도는 1초에 몇 번 요동치고 있을까요?
+                    </p>
+                    <div class="grid grid-cols-3 gap-2 pt-2">
+                        <button class="quiz-btn bg-white/20 hover:bg-white/30 text-xs py-2 rounded-xl transition font-bold" data-correct="false">30 Hz</button>
+                        <button class="quiz-btn bg-white/20 hover:bg-white/30 text-xs py-2 rounded-xl transition font-bold" data-correct="true">60 Hz</button>
+                        <button class="quiz-btn bg-white/20 hover:bg-white/30 text-xs py-2 rounded-xl transition font-bold" data-correct="false">120 Hz</button>
+                    </div>
+                </div>
+                <div id="quiz-feedback" class="hidden text-xs p-3 rounded-xl"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-400 py-4 px-6 text-center text-xs border-t border-slate-700">
+        <div class="max-w-6xl mx-auto space-y-1">
+            <p>© 2026 동기발전기 주니어 에너지 클래스. All rights reserved.</p>
+            <p>본 시뮬레이션은 2극 및 4극 동기기의 전기각과 기계각 변환 이론에 근거하여 회전 자기장을 정밀 시뮬레이션합니다.</p>
+        </div>
+    </footer>
+
+    <!-- Audio Synthesis -->
+    <script>
+        let audioCtx;
+        let mainOsc;
+        let masterGain;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+                masterGain.connect(audioCtx.destination);
+
+                // Create hum representing AC frequency
+                mainOsc = audioCtx.createOscillator();
+                mainOsc.type = 'sine';
+                mainOsc.frequency.setValueAtTime(60, audioCtx.currentTime);
+                
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(150, audioCtx.currentTime);
+
+                mainOsc.connect(filter);
+                filter.connect(masterGain);
+                mainOsc.start();
+            }
+        }
+
+        function updateAudio(freq, speed) {
+            if (!audioCtx) return;
+            // Map generator frequency directly to audible tone
+            const audibleFreq = Math.max(20, freq * 1.5);
+            mainOsc.frequency.setTargetAtTime(audibleFreq, audioCtx.currentTime, 0.1);
+            
+            // Gain based on RPM
+            const vol = speed > 300 ? (speed / 3600) * 0.08 : 0;
+            masterGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.1);
+        }
+    </script>
+
+    <!-- Simulation Script -->
+    <script>
+        const canvas = document.getElementById('sync-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // State variables
+        let isRunning = true;
+        let rotationAngle = 0; // Mechanical angle
+        let speedRPM = 1800; // Standard speed for 4-pole to get 60Hz
+        let poles = 4; // 2 or 4
+        let lastTime = 0;
+        let electricalAngle = 0;
+
+        // Custom Educational messages
+        const educationalFacts = {
+            'stator-slots': {
+                title: "🏭 고정자 규소강판 슬롯(Slots)",
+                text: "실제 발전기 벽에는 무작정 코일을 감는 게 아니에요! 자석의 힘이 새나가지 않도록 둥글고 정밀하게 잇발(Teeth) 모양 홈을 파낸 무거운 철판(철심)을 배치하고, 그 골짜기 홈 속에 아주 굵은 구리 도선을 차곡차곡 끼워 넣어 전기가 잘 유도되도록 디자인한답니다."
+            },
+            'slip-ring': {
+                title: "🪙 회전하는 관문, 슬립링 & 브러시",
+                text: "빙빙 돌아가는 자석에 전선을 직접 묶으면 꼬여서 끊어지겠죠? 그래서 회전축에 동그랗고 매끄러운 청동 고리인 '슬립링'을 달고 고정된 '탄소 브러시'가 찰싹 붙어서 전기를 밀어 넣어 줍니다. 덕분에 꼬임 없이 강력한 외부 전압(계자전원)을 회전 자석에 공급할 수 있어요!"
+            },
+            'poles-diff': {
+                title: "⚙️ 2극(원통형) vs 4극(돌극형) 실제 쓰임새",
+                text: "원자력이나 화력발전소는 엄청나게 빠른 고속 스팀 터빈을 돌려요. 이땐 공기 저항이 적고 튼튼한 2극 원통형(3000~3600RPM)을 쓰지요. 반면, 물을 떨어뜨려 천천히 돌리는 수력발전소는 자석이 주렁주렁 많이 달린 4극 이상의 돌극형 발전기(저속용)를 주로 채택한답니다."
+            }
+        };
+
+        // Resize
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // DOM elements
+        const sliderSpeed = document.getElementById('slider-speed');
+        const valSpeed = document.getElementById('val-speed');
+        const hudSpeed = document.getElementById('hud-speed');
+        const hudPoles = document.getElementById('hud-poles');
+        const hudFrequency = document.getElementById('hud-frequency');
+        
+        const btnPole2 = document.getElementById('btn-pole2');
+        const btnPole4 = document.getElementById('btn-pole4');
+
+        const charName = document.getElementById('char-name');
+        const charText = document.getElementById('char-text');
+
+        // Controls
+        sliderSpeed.addEventListener('input', (e) => {
+            speedRPM = parseInt(e.target.value);
+            valSpeed.textContent = `${speedRPM} RPM`;
+            hudSpeed.textContent = speedRPM;
+            initAudio();
+        });
+
+        btnPole2.addEventListener('click', () => {
+            poles = 2;
+            btnPole2.classList.add('bg-purple-600', 'text-white');
+            btnPole2.classList.remove('text-purple-700', 'hover:bg-purple-100');
+            btnPole4.classList.remove('bg-purple-600', 'text-white');
+            btnPole4.classList.add('text-purple-700', 'hover:bg-purple-100');
+            hudPoles.textContent = poles;
+            initAudio();
+        });
+
+        btnPole4.addEventListener('click', () => {
+            poles = 4;
+            btnPole4.classList.add('bg-purple-600', 'text-white');
+            btnPole4.classList.remove('text-purple-700', 'hover:bg-purple-100');
+            btnPole2.classList.remove('bg-purple-600', 'text-white');
+            btnPole2.classList.add('text-purple-700', 'hover:bg-purple-100');
+            hudPoles.textContent = poles;
+            initAudio();
+        });
+
+        document.getElementById('btn-play').addEventListener('click', () => {
+            isRunning = true;
+            initAudio();
+        });
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            isRunning = false;
+            updateAudio(0, 0);
+        });
+
+        // Fact click handler
+        document.querySelectorAll('.fact-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const factKey = btn.getAttribute('data-fact');
+                const fact = educationalFacts[factKey];
+                charName.textContent = fact.title;
+                charText.textContent = fact.text;
+
+                const box = document.getElementById('character-box');
+                box.classList.add('bg-yellow-50', 'border-yellow-400');
+                setTimeout(() => {
+                    box.classList.remove('bg-yellow-50', 'border-yellow-400');
+                }, 1000);
+            });
+        });
+
+        // Quiz handler
+        document.querySelectorAll('.quiz-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const isCorrect = btn.getAttribute('data-correct') === 'true';
+                const feedback = document.getElementById('quiz-feedback');
+                feedback.classList.remove('hidden', 'bg-green-800/80', 'bg-red-800/80');
+                
+                if (isCorrect) {
+                    feedback.innerHTML = "🎉 <strong>정답이에요!</strong> 대한민국 가정으로 공급되는 교류 전기 주파수는 정확하게 <strong>60Hz</strong>랍니다. 1초에 전기의 흐름이 무려 60번이나 양쪽으로 흔들리고 있어요!";
+                    feedback.classList.add('bg-green-800/80', 'text-green-100');
+                } else {
+                    feedback.innerHTML = "😢 <strong>아쉽지만 틀렸어요!</strong> 정답은 <strong>60 Hz</strong>예요. 1초 동안 자석을 여러 번 빠르게 돌려 전기의 속도를 60Hz로 꽉 맞추는 것이 발전소의 핵심 기술이랍니다.";
+                    feedback.classList.add('bg-red-800/80', 'text-red-100');
+                }
+            });
+        });
+
+        // Wave history buffer
+        const waveHistory = [];
+        const maxHistoryPoints = 180;
+
+        // Draw loop
+        function draw(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            const freq = (poles * speedRPM) / 120;
+            hudFrequency.textContent = freq.toFixed(1);
+
+            if (isRunning) {
+                const mechanicalVel = (speedRPM * 2 * Math.PI) / 60;
+                rotationAngle += mechanicalVel * dt;
+                if (rotationAngle > Math.PI * 2) rotationAngle -= Math.PI * 2;
+                electricalAngle = rotationAngle * (poles / 2);
+                updateAudio(freq, speedRPM);
+            }
+
+            const Vmax = Math.min(30, 10 + (speedRPM / 120));
+            const vA = Vmax * Math.sin(electricalAngle);
+            const vB = Vmax * Math.sin(electricalAngle - (2 * Math.PI / 3));
+            const vC = Vmax * Math.sin(electricalAngle - (4 * Math.PI / 3));
+
+            if (isRunning) {
+                waveHistory.push({ a: vA, b: vB, c: vC });
+                if (waveHistory.length > maxHistoryPoints) waveHistory.shift();
+            }
+
+            // Clear Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Responsive dimensions
+            const midX = canvas.width > 600 ? canvas.width * 0.38 : canvas.width / 2;
+            const midY = canvas.height * 0.42;
+            const radius = Math.min(canvas.width, canvas.height) * 0.28;
+
+            // --- A. Draw Generator Cross Section ---
+
+            // 1. Draw Stator Steel Core with Realistic Slots (규소강판 고정자 철심 묘사)
+            // Outer Frame (Housing)
+            const frameGrad = ctx.createRadialGradient(midX, midY, radius + 15, midX, midY, radius + 40);
+            frameGrad.addColorStop(0, '#1e293b');
+            frameGrad.addColorStop(1, '#0f172a');
+            ctx.strokeStyle = frameGrad;
+            ctx.lineWidth = 25;
+            ctx.beginPath();
+            ctx.arc(midX, midY, radius + 25, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Inner laminated core with 24 teeth & slots
+            const numSlots = 24;
+            ctx.fillStyle = '#475569'; // Slate steel color
+            ctx.beginPath();
+            ctx.arc(midX, midY, radius + 12, 0, Math.PI * 2);
+            ctx.lineTo(midX, midY);
+            ctx.closePath();
+            
+            // Cutout the slots
+            ctx.strokeStyle = '#020617'; // Match canvas bg to hollow out slots
+            ctx.lineWidth = 10;
+            for (let i = 0; i < numSlots; i++) {
+                const angle = (i / numSlots) * Math.PI * 2;
+                const outerX = midX + Math.cos(angle) * (radius + 15);
+                const outerY = midY + Math.sin(angle) * (radius + 15);
+                const innerX = midX + Math.cos(angle) * (radius - 12);
+                const innerY = midY + Math.sin(angle) * (radius - 12);
+                
+                ctx.beginPath();
+                ctx.moveTo(outerX, outerY);
+                ctx.lineTo(innerX, innerY);
+                ctx.stroke();
+            }
+
+            // Stator Inner Limit Arc to clean inner circle
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(midX, midY, radius - 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2. Draw 3-Phase Stator Coils embedded in Slots
+            // 3 phases are placed 120 electrical degrees apart.
+            const coilPositions = [
+                { angle: -Math.PI / 2, color: '#ef4444', glow: vA, label: 'A' },       // Phase A (Top)
+                { angle: -Math.PI / 2 + (2 * Math.PI / 3), color: '#22c55e', glow: vB, label: 'B' }, // Phase B (Bottom Right)
+                { angle: -Math.PI / 2 + (4 * Math.PI / 3), color: '#3b82f6', glow: vC, label: 'C' }  // Phase C (Bottom Left)
+            ];
+
+            // Real physical windings wrap through slots. We show heavy copper windings nested in the slot valley.
+            coilPositions.forEach(phase => {
+                // Main phase terminal
+                const phaseX = midX + Math.cos(phase.angle) * radius;
+                const phaseY = midY + Math.sin(phase.angle) * radius;
+
+                // Glow effect based on current load
+                const intensity = Math.abs(phase.glow) / 35;
+                ctx.shadowColor = phase.color;
+                ctx.shadowBlur = intensity * 25;
+
+                // Heavy Copper Bundle
+                ctx.fillStyle = '#f59e0b'; // Copper Orange
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 2;
+                
+                // Draw 4 overlapping winding turns in the slot
+                for (let offset = -8; offset <= 8; offset += 8) {
+                    ctx.beginPath();
+                    ctx.arc(phaseX + Math.cos(phase.angle + Math.PI/2) * offset, phaseY + Math.sin(phase.angle + Math.PI/2) * offset, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                // Inner core identifier button
+                ctx.shadowBlur = 0; // reset
+                ctx.fillStyle = phase.color;
+                ctx.beginPath();
+                ctx.arc(phaseX, phaseY, 12, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(phase.label, phaseX, phaseY + 4);
+
+                // Small mini electron particles flowing outward along cables
+                if (intensity > 0.1 && isRunning) {
+                    ctx.fillStyle = '#fef08a';
+                    const numParticles = 3;
+                    for (let i = 0; i < numParticles; i++) {
+                        const dist = 22 + ((timestamp / 4 + i * 18) % 40);
+                        const pX = phaseX + Math.cos(phase.angle) * dist;
+                        const pY = phaseY + Math.sin(phase.angle) * dist;
+                        ctx.beginPath();
+                        ctx.arc(pX, pY, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            });
+
+            // 3. Draw Rotating Field Electromagnet (회전자 - 계자)
+            ctx.save();
+            ctx.translate(midX, midY);
+            ctx.rotate(rotationAngle);
+
+            const innerR = radius * 0.72;
+
+            if (poles === 2) {
+                // Cylindrical rotor (원통형 - 화력/원자력용 2극)
+                // Metal body
+                const metalGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, innerR);
+                metalGrad.addColorStop(0, '#cbd5e1');
+                metalGrad.addColorStop(0.7, '#64748b');
+                metalGrad.addColorStop(1, '#475569');
+                ctx.fillStyle = metalGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+                ctx.fill();
+
+                // N & S Pole faces (Painted ends)
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.85)'; // N (Red)
+                ctx.beginPath();
+                ctx.arc(0, 0, innerR, -Math.PI / 3, Math.PI / 3);
+                ctx.lineTo(0, 0);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.85)'; // S (Blue)
+                ctx.beginPath();
+                ctx.arc(0, 0, innerR, 2 * Math.PI / 3, 4 * Math.PI / 3);
+                ctx.lineTo(0, 0);
+                ctx.fill();
+
+                // Embedded Copper Exciting Windings on the sides of the cylinder
+                ctx.fillStyle = '#f59e0b';
+                ctx.strokeStyle = '#b45309';
+                ctx.lineWidth = 1.5;
+                const windingSlots = [-Math.PI/4, -Math.PI/6, -Math.PI/12, Math.PI/12, Math.PI/6, Math.PI/4];
+                windingSlots.forEach(ang => {
+                    // Left and Right winding slots
+                    const xL = Math.cos(ang + Math.PI) * (innerR * 0.7);
+                    const yL = Math.sin(ang + Math.PI) * (innerR * 0.7);
+                    const xR = Math.cos(ang) * (innerR * 0.7);
+                    const yR = Math.sin(ang) * (innerR * 0.7);
+
+                    ctx.beginPath(); ctx.arc(xL, yL, 6, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(xR, yR, 6, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                });
+
+                // Pole Labels
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 18px Noto Sans KR';
+                ctx.fillText('N', innerR * 0.75, 6);
+                ctx.fillText('S', -innerR * 0.75, 6);
+
+            } else {
+                // Salient pole rotor (돌극형 - 수력용 4극)
+                // Draw Shaft Core
+                ctx.fillStyle = '#475569';
+                ctx.beginPath();
+                ctx.arc(0, 0, innerR * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw 4 Salient Poles with copper wire windings wrapped around them
+                for (let i = 0; i < 4; i++) {
+                    const poleAngle = (i * Math.PI) / 2;
+                    ctx.save();
+                    ctx.rotate(poleAngle);
+
+                    // 1. Draw Copper Windings (구리 계자권선 감긴 단면)
+                    // Placed around the pole neck
+                    ctx.fillStyle = '#f59e0b'; // copper orange
+                    ctx.strokeStyle = '#b45309';
+                    ctx.lineWidth = 1.5;
+                    // Draw layers of copper wires on left and right of the pole neck
+                    for (let d = innerR * 0.35; d < innerR * 0.65; d += 8) {
+                        ctx.beginPath(); ctx.arc(-16, d, 4.5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                        ctx.beginPath(); ctx.arc(16, d, 4.5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    }
+
+                    // 2. Iron Pole Body (T-shape pole shoe)
+                    const poleShoeGrad = ctx.createLinearGradient(-25, innerR * 0.6, 25, innerR * 0.75);
+                    poleShoeGrad.addColorStop(0, '#94a3b8');
+                    poleShoeGrad.addColorStop(1, '#475569');
+                    ctx.fillStyle = poleShoeGrad;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(-12, innerR * 0.3);
+                    ctx.lineTo(-12, innerR * 0.65);
+                    ctx.quadraticCurveTo(-28, innerR * 0.65, -30, innerR * 0.75);
+                    ctx.quadraticCurveTo(0, innerR * 0.85, 30, innerR * 0.75);
+                    ctx.quadraticCurveTo(28, innerR * 0.65, 12, innerR * 0.65);
+                    ctx.lineTo(12, innerR * 0.3);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Painted Polar Head (N is Red, S is Blue)
+                    ctx.fillStyle = (i % 2 === 0) ? '#f87171' : '#60a5fa';
+                    ctx.beginPath();
+                    ctx.moveTo(-30, innerR * 0.75);
+                    ctx.quadraticCurveTo(0, innerR * 0.85, 30, innerR * 0.75);
+                    ctx.quadraticCurveTo(0, innerR * 0.70, -30, innerR * 0.75);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Label
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 14px Noto Sans KR';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(i % 2 === 0 ? 'N' : 'S', 0, innerR * 0.72);
+
+                    ctx.restore();
+                }
+            }
+
+            // Draw center metallic shaft
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Draw Slip Rings (슬립링) inside center shaft
+            ctx.fillStyle = '#eab308'; // Brass gold color
+            ctx.beginPath();
+            ctx.arc(0, 0, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ca8a04';
+            ctx.stroke();
+
+            ctx.restore();
+
+            // 4. Draw Stationary Carbon Brushes touching the Slip Ring (슬립링용 브러시 장치)
+            const brushY = midY + 4;
+            ctx.fillStyle = '#374151'; // Charcoal carbon
+            ctx.fillRect(midX - 35, brushY - 4, 12, 8);
+            ctx.strokeStyle = '#111827';
+            ctx.strokeRect(midX - 35, brushY - 4, 12, 8);
+
+            // Brush lead (Excitation input wires)
+            ctx.strokeStyle = '#ca8a04';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(midX - 35, brushY);
+            ctx.lineTo(midX - 70, brushY);
+            ctx.lineTo(midX - 70, midY - radius - 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#eab308';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText("DC 계자 입력 (-)", midX - 85, brushY - 8);
+
+            // 5. Draw Magnetic Flux Lines showing the Magnetic Circuit (물리적 자기 자력선 루프)
+            // Magnetic flux loops out of rotor poles, crosses air gap, loops inside stator ring back to S pole.
+            if (isRunning && speedRPM > 300) {
+                ctx.strokeStyle = 'rgba(168, 85, 247, 0.25)'; // Purple magnetic flux
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                
+                if (poles === 2) {
+                    const fluxR = radius * 0.95;
+                    const numLoops = 6;
+                    for (let i = 0; i < numLoops; i++) {
+                        const offsetAngle = (i - numLoops / 2) * 0.15;
+                        ctx.beginPath();
+                        ctx.arc(midX, midY, radius * 0.85 + (i * 4), rotationAngle - Math.PI/3, rotationAngle + Math.PI/3);
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(midX, midY, radius * 0.85 + (i * 4), rotationAngle + 2*Math.PI/3, rotationAngle + 4*Math.PI/3);
+                        ctx.stroke();
+                    }
+                } else {
+                    // 4-pole flux loops (clover shape)
+                    for (let i = 0; i < 4; i++) {
+                        const poleAngle = rotationAngle + (i * Math.PI) / 2;
+                        ctx.save();
+                        ctx.translate(midX, midY);
+                        ctx.rotate(poleAngle);
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.bezierCurveTo(innerR * 0.5, -45, innerR * 1.1, -45, innerR * 1.1, 0);
+                        ctx.bezierCurveTo(innerR * 1.1, 45, innerR * 0.5, 45, 0, 0);
+                        ctx.stroke();
+
+                        ctx.restore();
+                    }
+                }
+                ctx.setLineDash([]); // Reset line dash
+            }
+
+            // Rotor Rotation Arrow
+            if (isRunning) {
+                ctx.strokeStyle = '#a855f7';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(midX, midY, radius * 0.45, 0.1, 0.8 * Math.PI);
+                ctx.stroke();
+                // Arrow head
+                ctx.fillStyle = '#a855f7';
+                ctx.beginPath();
+                ctx.moveTo(midX + Math.cos(0.8 * Math.PI) * radius * 0.45, midY + Math.sin(0.8 * Math.PI) * radius * 0.45);
+                ctx.lineTo(midX + Math.cos(0.8 * Math.PI) * radius * 0.45 + 10, midY + Math.sin(0.8 * Math.PI) * radius * 0.45 - 5);
+                ctx.lineTo(midX + Math.cos(0.8 * Math.PI) * radius * 0.45 - 5, midY + Math.sin(0.8 * Math.PI) * radius * 0.45 + 10);
+                ctx.fill();
+            }
+
+            // --- B. Draw Real-time 3-Phase Oscilloscope Graph (오실로스코프) ---
+            const graphX = canvas.width > 600 ? canvas.width * 0.64 : 10;
+            const graphY = canvas.width > 600 ? canvas.height * 0.18 : canvas.height * 0.72;
+            const graphW = canvas.width > 600 ? canvas.width * 0.33 : canvas.width - 20;
+            const graphH = canvas.width > 600 ? canvas.height * 0.65 : canvas.height * 0.25;
+
+            // Graph background border
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(graphX, graphY, graphW, graphH);
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(graphX, graphY, graphW, graphH);
+
+            // Grid lines
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1;
+            const numHoriz = 6;
+            for (let i = 1; i < numHoriz; i++) {
+                const y = graphY + (graphH / numHoriz) * i;
+                ctx.beginPath();
+                ctx.moveTo(graphX, y);
+                ctx.lineTo(graphX + graphW, y);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#1e293b';
+            ctx.beginPath(); // Center zero line
+            ctx.moveTo(graphX, graphY + graphH / 2);
+            ctx.lineTo(graphX + graphW, graphY + graphH / 2);
+            ctx.stroke();
+
+            // Labels on Graph
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('🔋 삼상 교류 실시간 파형 (3-Phase AC)', graphX + 10, graphY + 18);
+
+            // Draw wave histories (sine waves scrolling)
+            if (waveHistory.length > 1) {
+                // Phase A (Red)
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let i = 0; i < waveHistory.length; i++) {
+                    const x = graphX + (graphW / maxHistoryPoints) * i;
+                    const y = (graphY + graphH/2) - (waveHistory[i].a * (graphH / 90));
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Phase B (Green)
+                ctx.strokeStyle = '#22c55e';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let i = 0; i < waveHistory.length; i++) {
+                    const x = graphX + (graphW / maxHistoryPoints) * i;
+                    const y = (graphY + graphH/2) - (waveHistory[i].b * (graphH / 90));
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Phase C (Blue)
+                ctx.strokeStyle = '#3b82f6';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let i = 0; i < waveHistory.length; i++) {
+                    const x = graphX + (graphW / maxHistoryPoints) * i;
+                    const y = (graphY + graphH/2) - (waveHistory[i].c * (graphH / 90));
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // Legend indicators
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(graphX + 10, graphY + graphH - 15, 8, 8);
+            ctx.fillText('A상', graphX + 22, graphY + graphH - 8);
+
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(graphX + 55, graphY + graphH - 15, 8, 8);
+            ctx.fillText('B상', graphX + 67, graphY + graphH - 8);
+
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(graphX + 100, graphY + graphH - 15, 8, 8);
+            ctx.fillText('C상', graphX + 112, graphY + graphH - 8);
+
+            // Technical details text overlay
+            ctx.fillStyle = '#475569';
+            ctx.font = '10px Noto Sans KR';
+            ctx.fillText("고정자 (Stator)", midX, midY - radius - 30);
+            ctx.fillText("슬립링 (Slip Ring)", midX + 35, midY + 18);
+            ctx.fillText("회전자 (Rotor)", midX, midY + 30);
+
+            requestAnimationFrame(draw);
+        }
+
+        // Init Lucide
+        lucide.createIcons();
+
+        // Run
+        requestAnimationFrame(draw);
+    </script>
+</body>
+</html>
